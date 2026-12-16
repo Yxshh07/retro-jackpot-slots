@@ -9,52 +9,78 @@ namespace RetroJackpotSlots.UI
         [SerializeField] private GameObject rootPanel;
         [SerializeField] private Button closeButton;
 
+        private bool listenersBound;
+        private bool isShowing;
+
         public event Action OnClosed;
 
         private void Awake()
         {
-            if (closeButton != null)
-                closeButton.onClick.AddListener(Hide);
-            Hide();
+            EnsureListenersBound();
+            if (!isShowing)
+                Hide();
         }
 
         private void OnDestroy()
         {
-            if (closeButton != null)
-                closeButton.onClick.RemoveListener(Hide);
+            UnbindListeners();
+        }
+
+        private void Update()
+        {
+            if (isShowing && Input.GetKeyDown(KeyCode.Escape))
+                Hide();
         }
 
         public void Configure(GameObject root, Button close)
         {
-            if (closeButton != null)
-                closeButton.onClick.RemoveListener(Hide);
-
+            UnbindListeners();
             rootPanel = root;
             closeButton = close;
-
-            if (closeButton != null)
-                closeButton.onClick.AddListener(Hide);
-
+            EnsureListenersBound();
             Hide();
         }
 
         public void Show()
         {
+            isShowing = true;
             if (rootPanel != null)
                 rootPanel.SetActive(true);
+            EnsureListenersBound();
         }
 
         public void Hide()
         {
-            if (rootPanel != null && rootPanel.activeSelf)
-            {
+            bool wasShowing = isShowing;
+            isShowing = false;
+
+            if (rootPanel != null)
                 rootPanel.SetActive(false);
+
+            if (wasShowing)
                 OnClosed?.Invoke();
-            }
-            else if (rootPanel != null)
-            {
-                rootPanel.SetActive(false);
-            }
+        }
+
+        private void EnsureListenersBound()
+        {
+            if (listenersBound)
+                return;
+
+            if (closeButton != null)
+                closeButton.onClick.AddListener(Hide);
+
+            listenersBound = true;
+        }
+
+        private void UnbindListeners()
+        {
+            if (!listenersBound)
+                return;
+
+            if (closeButton != null)
+                closeButton.onClick.RemoveListener(Hide);
+
+            listenersBound = false;
         }
     }
 }

@@ -132,13 +132,13 @@ namespace RetroJackpotSlots.UI
             }
         }
 
-        public void SetControlsInteractable(bool canSpin, bool canDecreaseBet, bool canIncreaseBet)
+        public void SetControlsInteractable(bool canSpin, bool canDecreaseBet, bool canIncreaseBet, string spinText = null)
         {
             if (spinButton != null)
                 spinButton.interactable = canSpin;
 
             if (spinButtonLabel != null)
-                spinButtonLabel.text = canSpin ? "SPIN" : "SPINNING...";
+                spinButtonLabel.text = string.IsNullOrEmpty(spinText) ? (canSpin ? "SPIN" : "SPINNING...") : spinText;
 
             if (decreaseBetButton != null)
                 decreaseBetButton.interactable = canSpin && canDecreaseBet;

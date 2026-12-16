@@ -15,16 +15,30 @@ namespace RetroJackpotSlots.UI
 
         private Action onYes;
         private Action onNo;
+        private bool listenersBound;
+        private bool isShowing;
 
         private void Awake()
         {
-            BindListeners();
-            Hide();
+            EnsureListenersBound();
+            if (!isShowing)
+                Hide();
         }
 
         private void OnDestroy()
         {
             UnbindListeners();
+        }
+
+        private void Update()
+        {
+            if (!isShowing)
+                return;
+
+            if (Input.GetKeyDown(KeyCode.Y))
+                HandleYes();
+            else if (Input.GetKeyDown(KeyCode.N) || Input.GetKeyDown(KeyCode.Escape))
+                HandleNo();
         }
 
         public void Configure(
@@ -42,7 +56,7 @@ namespace RetroJackpotSlots.UI
             yesButton = yes;
             noButton = no;
             closeButton = close;
-            BindListeners();
+            EnsureListenersBound();
             Hide();
         }
 
@@ -50,6 +64,8 @@ namespace RetroJackpotSlots.UI
         {
             onYes = yesCallback;
             onNo = noCallback;
+            // Set isShowing before SetActive(true) in case rootPanel shares this GameObject and triggers Awake.
+            isShowing = true;
 
             if (titleText != null)
                 titleText.text = title;
@@ -59,10 +75,13 @@ namespace RetroJackpotSlots.UI
 
             if (rootPanel != null)
                 rootPanel.SetActive(true);
+
+            EnsureListenersBound();
         }
 
         public void Hide()
         {
+            isShowing = false;
             onYes = null;
             onNo = null;
 
@@ -70,24 +89,34 @@ namespace RetroJackpotSlots.UI
                 rootPanel.SetActive(false);
         }
 
-        private void BindListeners()
+        private void EnsureListenersBound()
         {
+            if (listenersBound)
+                return;
+
             if (yesButton != null)
                 yesButton.onClick.AddListener(HandleYes);
             if (noButton != null)
                 noButton.onClick.AddListener(HandleNo);
             if (closeButton != null)
                 closeButton.onClick.AddListener(HandleNo);
+
+            listenersBound = true;
         }
 
         private void UnbindListeners()
         {
+            if (!listenersBound)
+                return;
+
             if (yesButton != null)
                 yesButton.onClick.RemoveListener(HandleYes);
             if (noButton != null)
                 noButton.onClick.RemoveListener(HandleNo);
             if (closeButton != null)
                 closeButton.onClick.RemoveListener(HandleNo);
+
+            listenersBound = false;
         }
 
         private void HandleYes()

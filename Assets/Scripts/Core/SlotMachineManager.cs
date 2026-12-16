@@ -452,9 +452,17 @@ namespace RetroJackpotSlots.Core
             bool canDec = betIndex > 0;
             bool canInc = betIndex < paytableConfig.BetSteps.Count - 1;
 
+            string spinLabel = machineState switch
+            {
+                MachineState.Idle => "SPIN",
+                MachineState.Spinning => "SPINNING...",
+                MachineState.BonusPrompt => "CHOOSE",
+                _ => "PAUSED"
+            };
+
             hudView.UpdateEconomy(credits, CurrentBet, lastWin);
             hudView.UpdateFever(feverMeter.CurrentCharge, feverMeter.IsFeverActive);
-            hudView.SetControlsInteractable(isIdle, canDec, canInc);
+            hudView.SetControlsInteractable(isIdle, canDec, canInc, spinLabel);
             leverController?.SetInteractable(isIdle);
         }
 

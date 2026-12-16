@@ -400,8 +400,15 @@ namespace RetroJackpotSlots.Editor
 
         private static PopupDialogView BuildPopupDialog(Transform parent, Font font, Sprite[] yesNoSprites, Sprite[] closeSprites)
         {
-            var backdrop = new GameObject("PopupBackdrop", typeof(RectTransform), typeof(Image), typeof(PopupDialogView));
-            backdrop.transform.SetParent(parent, false);
+            var controllerGo = new GameObject("PopupController", typeof(RectTransform), typeof(PopupDialogView));
+            controllerGo.transform.SetParent(parent, false);
+            var ctrlRt = controllerGo.GetComponent<RectTransform>();
+            ctrlRt.anchorMin = Vector2.zero;
+            ctrlRt.anchorMax = Vector2.one;
+            ctrlRt.sizeDelta = Vector2.zero;
+
+            var backdrop = new GameObject("PopupBackdrop", typeof(RectTransform), typeof(Image));
+            backdrop.transform.SetParent(controllerGo.transform, false);
             var bdRt = backdrop.GetComponent<RectTransform>();
             bdRt.anchorMin = Vector2.zero;
             bdRt.anchorMax = Vector2.one;
@@ -419,16 +426,23 @@ namespace RetroJackpotSlots.Editor
             Button noBtn = CreateSpriteSwapButton("NoButton", panel.transform, noSet, new Vector2(170f, -135f), new Vector2(250f, 96f));
             Button closeBtn = CreateSpriteSwapButton("CloseButton", panel.transform, orderedClose, new Vector2(415f, 195f), new Vector2(68f, 68f));
 
-            var view = backdrop.GetComponent<PopupDialogView>();
+            var view = controllerGo.GetComponent<PopupDialogView>();
             view.Configure(backdrop, title, body, yesBtn, noBtn, closeBtn);
-            PrefabUtility.SaveAsPrefabAsset(backdrop, "Assets/Prefabs/PopupDialog.prefab");
+            PrefabUtility.SaveAsPrefabAsset(controllerGo, "Assets/Prefabs/PopupDialog.prefab");
             return view;
         }
 
         private static PaytableModalView BuildPaytableModal(Transform parent, Font font, Sprite[] closeSprites, PaytableConfig paytable)
         {
-            var backdrop = new GameObject("PaytableBackdrop", typeof(RectTransform), typeof(Image), typeof(PaytableModalView));
-            backdrop.transform.SetParent(parent, false);
+            var controllerGo = new GameObject("PaytableController", typeof(RectTransform), typeof(PaytableModalView));
+            controllerGo.transform.SetParent(parent, false);
+            var ctrlRt = controllerGo.GetComponent<RectTransform>();
+            ctrlRt.anchorMin = Vector2.zero;
+            ctrlRt.anchorMax = Vector2.one;
+            ctrlRt.sizeDelta = Vector2.zero;
+
+            var backdrop = new GameObject("PaytableBackdrop", typeof(RectTransform), typeof(Image));
+            backdrop.transform.SetParent(controllerGo.transform, false);
             var bdRt = backdrop.GetComponent<RectTransform>();
             bdRt.anchorMin = Vector2.zero;
             bdRt.anchorMax = Vector2.one;
@@ -479,9 +493,9 @@ namespace RetroJackpotSlots.Editor
                 new Color(0.82f, 0.86f, 1f, 1f));
 
             Button closeBtn = CreateSpriteSwapButton("ClosePaytable", panel.transform, SortTopToBottom(closeSprites), new Vector2(445f, 235f), new Vector2(68f, 68f));
-            var modal = backdrop.GetComponent<PaytableModalView>();
+            var modal = controllerGo.GetComponent<PaytableModalView>();
             modal.Configure(backdrop, closeBtn);
-            PrefabUtility.SaveAsPrefabAsset(backdrop, "Assets/Prefabs/PaytableModal.prefab");
+            PrefabUtility.SaveAsPrefabAsset(controllerGo, "Assets/Prefabs/PaytableModal.prefab");
             return modal;
         }
 
