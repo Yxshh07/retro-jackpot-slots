@@ -103,78 +103,27 @@ namespace RetroJackpotSlots.Editor
                 importer.SaveAndReimport();
             }
 
-            SliceVerticalQuadSheet("Assets/UI/Buttons/slot_machine_buttons-02.png", "close_btn");
-            SliceVerticalQuadSheet("Assets/UI/Buttons/slot_machine_buttons-03.png", "arrow_right");
-            SliceVerticalQuadSheet("Assets/UI/Buttons/slot_machine_buttons-04.png", "arrow_left");
-            SliceYesNoSheet("Assets/UI/Buttons/Yes_No_Btn.png");
+            EnsureMultipleSpriteMode("Assets/UI/Buttons/slot_machine_buttons-02.png");
+            EnsureMultipleSpriteMode("Assets/UI/Buttons/slot_machine_buttons-03.png");
+            EnsureMultipleSpriteMode("Assets/UI/Buttons/slot_machine_buttons-04.png");
+            EnsureMultipleSpriteMode("Assets/UI/Buttons/Yes_No_Btn.png");
         }
 
-        private static void SliceVerticalQuadSheet(string path, string prefix)
+        private static void EnsureMultipleSpriteMode(string path)
         {
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
             if (importer == null)
                 return;
 
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Multiple;
-            importer.mipmapEnabled = false;
-
-            string[] stateNames = { "normal", "hover", "pressed", "disabled" };
-            var metas = new SpriteMetaData[4];
-            for (int i = 0; i < 4; i++)
+            if (importer.textureType != TextureImporterType.Sprite ||
+                importer.spriteImportMode != SpriteImportMode.Multiple ||
+                importer.mipmapEnabled)
             {
-                // Texture space y=0 is bottom; index 0 is top cell in the 256x1024 sheet.
-                float y = (3 - i) * 256f;
-                metas[i] = new SpriteMetaData
-                {
-                    name = $"{prefix}_{stateNames[i]}",
-                    rect = new Rect(0f, y, 256f, 256f),
-                    alignment = (int)SpriteAlignment.Center,
-                    pivot = new Vector2(0.5f, 0.5f)
-                };
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Multiple;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
             }
-
-            importer.spritesheet = metas;
-            importer.SaveAndReimport();
-        }
-
-        private static void SliceYesNoSheet(string path)
-        {
-            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer == null)
-                return;
-
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Multiple;
-            importer.mipmapEnabled = false;
-
-            // Measured pixel bounds on 990x690 Yes_No_Btn.png (converted from top-down to bottom-up y).
-            const int sheetHeight = 690;
-            int[] topRows = { 80, 271, 462 };
-            string[] states = { "normal", "hover", "pressed" };
-            var metas = new List<SpriteMetaData>(6);
-
-            for (int i = 0; i < 3; i++)
-            {
-                float y = sheetHeight - topRows[i] - 148f;
-                metas.Add(new SpriteMetaData
-                {
-                    name = $"yes_{states[i]}",
-                    rect = new Rect(66f, y, 378f, 148f),
-                    alignment = (int)SpriteAlignment.Center,
-                    pivot = new Vector2(0.5f, 0.5f)
-                });
-                metas.Add(new SpriteMetaData
-                {
-                    name = $"no_{states[i]}",
-                    rect = new Rect(544f, y, 378f, 148f),
-                    alignment = (int)SpriteAlignment.Center,
-                    pivot = new Vector2(0.5f, 0.5f)
-                });
-            }
-
-            importer.spritesheet = metas.ToArray();
-            importer.SaveAndReimport();
         }
 
         private static PaytableConfig CreateOrLoadPaytable()
@@ -377,8 +326,8 @@ namespace RetroJackpotSlots.Editor
             Text statusText = CreateText("StatusText", hudBar.transform, uiFont, "PULL LEVER OR PRESS SPIN", 24, new Vector2(-115f, -52f), new Vector2(720f, 44f), TextAnchor.MiddleCenter, Color.white);
 
             // Bet Arrow Buttons from sliced sprites
-            Sprite[] leftSprites = OrderStatesBySuffix(LoadSubSprites("Assets/UI/Buttons/slot_machine_buttons-04.png"), "arrow_left_");
-            Sprite[] rightSprites = OrderStatesBySuffix(LoadSubSprites("Assets/UI/Buttons/slot_machine_buttons-03.png"), "arrow_right_");
+            Sprite[] leftSprites = SortTopToBottom(LoadSubSprites("Assets/UI/Buttons/slot_machine_buttons-04.png"));
+            Sprite[] rightSprites = SortTopToBottom(LoadSubSprites("Assets/UI/Buttons/slot_machine_buttons-03.png"));
             Button decBetBtn = CreateSpriteSwapButton("DecreaseBetButton", hudBar.transform, leftSprites, new Vector2(-245f, 18f), new Vector2(74f, 74f));
             Button incBetBtn = CreateSpriteSwapButton("IncreaseBetButton", hudBar.transform, rightSprites, new Vector2(-25f, 18f), new Vector2(74f, 74f));
 
@@ -463,9 +412,9 @@ namespace RetroJackpotSlots.Editor
             Text title = CreateText("PopupTitle", panel.transform, font, "BONUS ROUND", 42, new Vector2(0f, 145f), new Vector2(740f, 70f), TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.25f, 1f));
             Text body = CreateText("PopupBody", panel.transform, font, "Details", 30, new Vector2(0f, 20f), new Vector2(760f, 170f), TextAnchor.MiddleCenter, Color.white);
 
-            Sprite[] yesSet = OrderStatesBySuffix(yesNoSprites, "yes_");
-            Sprite[] noSet = OrderStatesBySuffix(yesNoSprites, "no_");
-            Sprite[] orderedClose = OrderStatesBySuffix(closeSprites, "close_btn_");
+            Sprite[] yesSet = FilterColumnTopToBottom(yesNoSprites, isLeftColumn: true);
+            Sprite[] noSet = FilterColumnTopToBottom(yesNoSprites, isLeftColumn: false);
+            Sprite[] orderedClose = SortTopToBottom(closeSprites);
             Button yesBtn = CreateSpriteSwapButton("YesButton", panel.transform, yesSet, new Vector2(-170f, -135f), new Vector2(250f, 96f));
             Button noBtn = CreateSpriteSwapButton("NoButton", panel.transform, noSet, new Vector2(170f, -135f), new Vector2(250f, 96f));
             Button closeBtn = CreateSpriteSwapButton("CloseButton", panel.transform, orderedClose, new Vector2(415f, 195f), new Vector2(68f, 68f));
@@ -529,7 +478,7 @@ namespace RetroJackpotSlots.Editor
                 TextAnchor.MiddleCenter,
                 new Color(0.82f, 0.86f, 1f, 1f));
 
-            Button closeBtn = CreateSpriteSwapButton("ClosePaytable", panel.transform, OrderStatesBySuffix(closeSprites, "close_btn_"), new Vector2(445f, 235f), new Vector2(68f, 68f));
+            Button closeBtn = CreateSpriteSwapButton("ClosePaytable", panel.transform, SortTopToBottom(closeSprites), new Vector2(445f, 235f), new Vector2(68f, 68f));
             var modal = backdrop.GetComponent<PaytableModalView>();
             modal.Configure(backdrop, closeBtn);
             PrefabUtility.SaveAsPrefabAsset(backdrop, "Assets/Prefabs/PaytableModal.prefab");
@@ -633,23 +582,24 @@ namespace RetroJackpotSlots.Editor
             return list.ToArray();
         }
 
-        private static Sprite[] OrderStatesBySuffix(Sprite[] source, string prefix)
+        private static Sprite[] SortTopToBottom(Sprite[] source)
         {
-            string[] order = { "normal", "hover", "pressed", "disabled" };
-            var ordered = new List<Sprite>(4);
-            for (int i = 0; i < order.Length; i++)
+            var list = new List<Sprite>(source);
+            list.Sort((a, b) => b.rect.y.CompareTo(a.rect.y));
+            return list.ToArray();
+        }
+
+        private static Sprite[] FilterColumnTopToBottom(Sprite[] source, bool isLeftColumn)
+        {
+            var list = new List<Sprite>();
+            for (int i = 0; i < source.Length; i++)
             {
-                string expected = prefix + order[i];
-                for (int j = 0; j < source.Length; j++)
-                {
-                    if (string.Equals(source[j].name, expected, StringComparison.OrdinalIgnoreCase))
-                    {
-                        ordered.Add(source[j]);
-                        break;
-                    }
-                }
+                bool inLeft = source[i].rect.x < 450f;
+                if (inLeft == isLeftColumn)
+                    list.Add(source[i]);
             }
-            return ordered.ToArray();
+            list.Sort((a, b) => b.rect.y.CompareTo(a.rect.y));
+            return list.ToArray();
         }
 
         private static Font LoadBuiltinFont()
